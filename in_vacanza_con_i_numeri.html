@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In vacanza con i numeri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito per un look rotondo e leggibile per bambini -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'sans-serif'],
+                        body: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        xmasRed: '#E63946',
+                        xmasRedSoft: '#FF6B6B',
+                        xmasGreen: '#2A9D8F',
+                        xmasGreenDark: '#1E7066',
+                        xmasGold: '#F4A261',
+                        xmasYellow: '#FFD166',
+                        xmasCream: '#FFF8F0',
+                        xmasBlue: '#E0F2FE',
+                        xmasNavy: '#1D3557',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #FFF8F0;
+            background-image: 
+                radial-gradient(#E0F2FE 2px, transparent 2px),
+                radial-gradient(#FFE5E5 2px, #FFF8F0 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: #1D3557;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animazioni divertenti */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes starPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px #FFD166); }
+            50% { transform: scale(1.2); filter: drop-shadow(0 0 8px #F4A261); }
+        }
+        .star-completed {
+            animation: starPulse 2s ease-in-out infinite;
+        }
+
+        /* Pulsanti effetto 3D morbido */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(29, 53, 87, 0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(29, 53, 87, 0.2);
+        }
+
+        /* Canvas coriandoli */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Nascondi freccette dagli input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Celle pixel art */
+        .pixel-cell {
+            aspect-ratio: 1 / 1;
+            touch-action: manipulation;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Canvas per coriandoli e stelline -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Barra di navigazione e progresso in alto -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-md border-b-4 border-xmasRed/20 px-3 py-2 sm:px-6 sm:py-3">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Tasto Home -->
+            <button onclick="goToView('home')" class="btn-3d flex items-center gap-2 bg-xmasBlue hover:bg-sky-200 text-xmasNavy font-display font-bold px-3 py-2 sm:px-4 rounded-2xl text-sm sm:text-base border-2 border-sky-300">
+                <span>🏠</span>
+                <span class="hidden sm:inline">Mappa delle Missioni</span>
+                <span class="sm:hidden">Mappa</span>
+            </button>
+
+            <!-- Barra delle 6 stelle/missioni -->
+            <div class="flex items-center gap-1 sm:gap-2 bg-xmasCream px-3 py-1.5 rounded-full border-2 border-xmasYellow shadow-inner" aria-label="Progresso missioni">
+                <button onclick="goToView('mission1')" title="Missione 1" id="prog-star-1" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+                <button onclick="goToView('mission2')" title="Missione 2" id="prog-star-2" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+                <button onclick="goToView('mission3')" title="Missione 3" id="prog-star-3" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+                <button onclick="goToView('mission4')" title="Missione 4" id="prog-star-4" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+                <button onclick="goToView('mission5')" title="Missione 5" id="prog-star-5" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+                <button onclick="goToView('mission6')" title="Missione 6" id="prog-star-6" class="text-xl sm:text-2xl transition-transform hover:scale-125 opacity-40 grayscale">⭐</button>
+            </div>
+
+            <!-- Badge stato -->
+            <div class="hidden md:flex items-center gap-2 font-display text-sm font-bold text-xmasGreenDark bg-teal-50 px-3 py-1.5 rounded-full border-2 border-teal-200">
+                <span>🎄</span>
+                <span id="progress-text">0 / 6 Completate</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast / Messaggio incoraggiante fluttuante (mai usare alert!) -->
+    <div id="toast-message" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
+        <div id="toast-box" class="bg-xmasGreen text-white font-display font-bold text-lg sm:text-2xl px-6 py-3 rounded-3xl shadow-xl border-4 border-white flex items-center gap-3">
+            <span id="toast-icon">🎉</span>
+            <span id="toast-text">Ottimo lavoro!</span>
+        </div>
+    </div>
+
+    <!-- Contenitore Principale -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-3 py-6 sm:px-6 sm:py-8">
+
+        <!-- =========================================
+             VIEW 0: HOME / MAPPA DELLE MISSIONI
+             ========================================= -->
+        <section id="view-home" class="view-section animate-pop">
+            <div class="text-center mb-8 sm:mb-10 bg-white/90 rounded-[2rem] p-6 sm:p-8 shadow-lg border-4 border-xmasYellow">
+                <div class="inline-flex items-center gap-2 bg-xmasRed text-white font-display font-bold px-4 py-1 rounded-full text-sm sm:text-base mb-3 shadow-sm">
+                    <span>🎅</span> Specie Scuola Primaria - Classe 1ª
+                </div>
+                <h1 class="text-3xl sm:text-5xl md:text-6xl font-display font-bold text-xmasRed tracking-tight mb-3 drop-shadow-sm">
+                    In vacanza con i numeri
+                </h1>
+                <p class="text-lg sm:text-xl text-xmasNavy/80 font-bold max-w-2xl mx-auto">
+                    Aiuta Babbo Natale e gli elfi a risolvere tutte e 6 le missioni per aprire il <span class="text-xmasGreenDark">Baule dei Regali</span>! 🎁
+                </p>
+                <div class="mt-4 inline-block bg-xmasBlue text-xmasNavy px-4 py-2 rounded-2xl text-sm font-bold">
+                    ✨ Nessun accesso richiesto • Si gioca subito!
+                </div>
+            </div>
+
+            <!-- Griglia 6 Card delle Missioni -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                
+                <!-- Card 1 -->
+                <div onclick="goToView('mission1')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-red-200 hover:border-xmasRed transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m1" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float">🎅</div>
+                    <div class="text-xs font-display font-bold text-xmasRed uppercase tracking-wider">Missione 1</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">I numeri di Babbo Natale</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">Completa fino a 20, prima e dopo e unisci i puntini!</p>
+                </div>
+
+                <!-- Card 2 -->
+                <div onclick="goToView('mission2')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-teal-200 hover:border-xmasGreen transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m2" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float" style="animation-delay:0.2s">🎄</div>
+                    <div class="text-xs font-display font-bold text-xmasGreenDark uppercase tracking-wider">Missione 2</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">L'albero dei numeri</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">Conta le palline, confronta e metti in ordine crescente.</p>
+                </div>
+
+                <!-- Card 3 -->
+                <div onclick="goToView('mission3')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-sky-200 hover:border-sky-500 transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m3" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float" style="animation-delay:0.4s">🦌</div>
+                    <div class="text-xs font-display font-bold text-sky-600 uppercase tracking-wider">Missione 3</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">Le renne matematiche</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">I numeri amici di 7, 8, 9 e 10 (Number Bonds).</p>
+                </div>
+
+                <!-- Card 4 -->
+                <div onclick="goToView('mission4')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-amber-200 hover:border-xmasGold transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m4" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float" style="animation-delay:0.6s">🧝</div>
+                    <div class="text-xs font-display font-bold text-amber-600 uppercase tracking-wider">Missione 4</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">Il laboratorio degli elfi</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">Sequenze logiche, figure geometriche e Pixel Art 8×8!</p>
+                </div>
+
+                <!-- Card 5 -->
+                <div onclick="goToView('mission5')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-indigo-200 hover:border-indigo-500 transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m5" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float" style="animation-delay:0.8s">⭐</div>
+                    <div class="text-xs font-display font-bold text-indigo-600 uppercase tracking-wider">Missione 5</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">I Sudoku di Natale</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">Due sudoku 4×4 con stella, pallina, regalo e albero.</p>
+                </div>
+
+                <!-- Card 6 -->
+                <div onclick="goToView('mission6')" class="cursor-pointer group bg-white rounded-3xl p-5 shadow-lg border-4 border-rose-300 hover:border-xmasRed transition-all hover:-translate-y-1 relative overflow-hidden">
+                    <div id="badge-m6" class="hidden absolute top-3 right-3 bg-xmasYellow text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full shadow">✓ Fatta!</div>
+                    <div class="text-5xl mb-3 group-hover:scale-110 transition-transform animate-float" style="animation-delay:1s">🧰</div>
+                    <div class="text-xs font-display font-bold text-xmasRed uppercase tracking-wider">Missione 6 • Finale</div>
+                    <h2 class="text-xl font-display font-bold text-xmasNavy mt-1">Il baule segreto</h2>
+                    <p class="text-sm text-gray-600 mt-2 font-semibold">Escape Room: scopri il codice segreto dei regali!</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 1: I NUMERI DI BABBO NATALE
+             ========================================= -->
+        <section id="view-mission1" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-red-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-red-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-xmasRed text-white font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 1 DI 6</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">🎅 I numeri di Babbo Natale</h2>
+                    </div>
+                    <span class="text-4xl">🎁</span>
+                </div>
+
+                <!-- Attività 1.1: Numeri mancanti 1-20 -->
+                <div class="bg-xmasCream rounded-3xl p-4 sm:p-6 mb-8 border-2 border-red-100">
+                    <h3 class="text-xl font-display font-bold text-xmasRed mb-2">1. Completa i numeri mancanti da 1 a 20</h3>
+                    <p class="text-gray-600 font-semibold mb-4">Scrivi i numeri giusti nelle caselle vuote!</p>
+                    <div id="m1-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-3">
+                        <!-- Generato da JS -->
+                    </div>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <button onclick="checkM1Grid()" class="btn-3d bg-xmasGreen hover:bg-xmasGreenDark text-white font-display font-bold px-5 py-2.5 rounded-2xl text-base sm:text-lg">
+                            Controlla ✅
+                        </button>
+                        <span id="m1-a1-status" class="font-display font-bold text-lg"></span>
+                    </div>
+                </div>
+
+                <!-- Attività 1.2: Prima e Dopo -->
+                <div class="bg-xmasBlue/50 rounded-3xl p-4 sm:p-6 mb-8 border-2 border-sky-200">
+                    <h3 class="text-xl font-display font-bold text-sky-800 mb-2">2. Scrivi il numero che viene prima e dopo</h3>
+                    <p class="text-gray-600 font-semibold mb-4">Completa ogni trio di numeri:</p>
+                    <div id="m1-before-after" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Generato da JS -->
+                    </div>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <button onclick="checkM1BeforeAfter()" class="btn-3d bg-sky-600 hover:bg-sky-700 text-white font-display font-bold px-5 py-2.5 rounded-2xl text-base sm:text-lg">
+                            Controlla ✅
+                        </button>
+                        <span id="m1-a2-status" class="font-display font-bold text-lg"></span>
+                    </div>
+                </div>
+
+                <!-- Attività 1.3: Unisci i puntini 1-20 -->
+                <div class="bg-amber-50/70 rounded-3xl p-4 sm:p-6 border-2 border-amber-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-xl font-display font-bold text-amber-800">3. Unisci i puntini da 1 a 20!</h3>
+                            <p class="text-gray-600 font-semibold">Tocca i numeri in ordine: <span class="font-bold text-xmasRed">prossimo numero → <span id="dot-next-num">1</span></span></p>
+                        </div>
+                        <button onclick="resetDots()" class="btn-3d bg-white border-2 border-amber-300 text-amber-800 font-display font-bold px-4 py-1.5 rounded-xl text-sm">
+                            Ricomincia 🔄
+                        </button>
+                    </div>
+                    <div class="flex justify-center bg-white rounded-3xl p-3 border-2 border-amber-200 shadow-inner">
+                        <svg id="dots-svg" viewBox="0 0 360 360" class="w-full max-w-[360px] h-auto touch-manipulation select-none">
+                            <!-- Sagoma che si colora alla chiusura -->
+                            <path id="dots-fill-path" d="" fill="#E63946" fill-opacity="0" stroke="none" class="transition-all duration-1000"></path>
+                            <!-- Polsino bianco della calza (appare al completamento) -->
+                            <rect id="stocking-cuff" x="95" y="25" width="120" height="42" rx="14" fill="#FFF8F0" stroke="#1D3557" stroke-width="4" opacity="0" class="transition-opacity duration-700"></rect>
+                            <!-- Linee disegnate -->
+                            <g id="dots-lines"></g>
+                            <!-- Punti cliccabili -->
+                            <g id="dots-points"></g>
+                        </svg>
+                    </div>
+                    <p id="m1-a3-status" class="text-center font-display font-bold text-lg mt-3 text-xmasGreenDark"></p>
+                </div>
+
+                <!-- Navigazione inferiore -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('home')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Indietro
+                    </button>
+                    <button onclick="goToView('mission2')" class="btn-3d bg-xmasRed hover:bg-red-600 text-white font-display font-bold px-6 py-3 rounded-2xl text-lg">
+                        Missione 2 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 2: L'ALBERO DEI NUMERI
+             ========================================= -->
+        <section id="view-mission2" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-teal-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-teal-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-xmasGreen text-white font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 2 DI 6</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">🎄 L'albero dei numeri</h2>
+                    </div>
+                    <span class="text-4xl">🔴</span>
+                </div>
+
+                <!-- Attività 2.1: Conta le palline -->
+                <div class="bg-xmasCream rounded-3xl p-4 sm:p-6 mb-8 border-2 border-teal-100">
+                    <h3 class="text-xl font-display font-bold text-xmasGreenDark mb-2">1. Conta le palline di Natale e scrivi il numero</h3>
+                    <div id="m2-count-groups" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        <!-- Generato da JS -->
+                    </div>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <button onclick="checkM2Count()" class="btn-3d bg-xmasGreen hover:bg-xmasGreenDark text-white font-display font-bold px-5 py-2.5 rounded-2xl text-base sm:text-lg">
+                            Controlla ✅
+                        </button>
+                        <span id="m2-a1-status" class="font-display font-bold text-lg"></span>
+                    </div>
+                </div>
+
+                <!-- Attività 2.2: Tocca il numero maggiore -->
+                <div class="bg-red-50/70 rounded-3xl p-4 sm:p-6 mb-8 border-2 border-red-200">
+                    <h3 class="text-xl font-display font-bold text-xmasRed mb-2">2. Tocca il numero MAGGIORE di ogni coppia!</h3>
+                    <div id="m2-pairs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+                        <!-- Generato da JS -->
+                    </div>
+                    <p id="m2-a2-status" class="font-display font-bold text-lg mt-4 text-xmasGreenDark"></p>
+                </div>
+
+                <!-- Attività 2.3: Ordine crescente -->
+                <div class="bg-xmasBlue/60 rounded-3xl p-4 sm:p-6 border-2 border-sky-200">
+                    <h3 class="text-xl font-display font-bold text-sky-900 mb-2">3. Metti in ordine crescente (dal più piccolo al più grande)</h3>
+                    <p class="text-gray-600 font-semibold mb-4">Tocca i numeri uno dopo l'altro partendo dal più piccolo!</p>
+
+                    <!-- Gruppo A -->
+                    <div class="bg-white rounded-2xl p-4 mb-4 border-2 border-sky-200">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-display font-bold text-sky-800">Gruppo A</span>
+                            <button onclick="resetOrderGroup('A')" class="text-sm font-bold text-sky-600 hover:underline">Ricomincia</button>
+                        </div>
+                        <div id="order-A-source" class="flex flex-wrap gap-3 mb-3"></div>
+                        <div class="text-sm font-bold text-gray-500 mb-1">La tua sequenza:</div>
+                        <div id="order-A-target" class="flex flex-wrap gap-2 min-h-[52px] bg-xmasCream p-2 rounded-xl border-2 border-dashed border-sky-300"></div>
+                    </div>
+
+                    <!-- Gruppo B -->
+                    <div class="bg-white rounded-2xl p-4 border-2 border-sky-200">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-display font-bold text-sky-800">Gruppo B</span>
+                            <button onclick="resetOrderGroup('B')" class="text-sm font-bold text-sky-600 hover:underline">Ricomincia</button>
+                        </div>
+                        <div id="order-B-source" class="flex flex-wrap gap-3 mb-3"></div>
+                        <div class="text-sm font-bold text-gray-500 mb-1">La tua sequenza:</div>
+                        <div id="order-B-target" class="flex flex-wrap gap-2 min-h-[52px] bg-xmasCream p-2 rounded-xl border-2 border-dashed border-sky-300"></div>
+                    </div>
+                </div>
+
+                <!-- Navigazione -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('mission1')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Missione 1
+                    </button>
+                    <button onclick="goToView('mission3')" class="btn-3d bg-xmasGreen hover:bg-xmasGreenDark text-white font-display font-bold px-6 py-3 rounded-2xl text-lg">
+                        Missione 3 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 3: LE RENNE MATEMATICHE
+             ========================================= -->
+        <section id="view-mission3" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-sky-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-sky-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-sky-600 text-white font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 3 DI 6</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">🦌 Le renne matematiche</h2>
+                        <p class="text-gray-600 font-bold mt-1">I due numeri in basso insieme formano il numero in alto!</p>
+                    </div>
+                    <span class="text-4xl">✨</span>
+                </div>
+
+                <div id="m3-bonds-container" class="space-y-6">
+                    <!-- Generato da JS -->
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
+                    <button onclick="checkM3Bonds()" class="btn-3d bg-sky-600 hover:bg-sky-700 text-white font-display font-bold px-8 py-3.5 rounded-2xl text-xl">
+                        Controlla tutti i Number Bonds ✅
+                    </button>
+                    <span id="m3-status" class="font-display font-bold text-xl"></span>
+                </div>
+
+                <!-- Navigazione -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('mission2')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Missione 2
+                    </button>
+                    <button onclick="goToView('mission4')" class="btn-3d bg-sky-600 hover:bg-sky-700 text-white font-display font-bold px-6 py-3 rounded-2xl text-lg">
+                        Missione 4 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 4: IL LABORATORIO DEGLI ELFI
+             ========================================= -->
+        <section id="view-mission4" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-amber-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-amber-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-xmasGold text-xmasNavy font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 4 DI 6</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">🧝 Il laboratorio degli elfi</h2>
+                    </div>
+                    <span class="text-4xl">🎨</span>
+                </div>
+
+                <!-- Attività 4.1: Sequenze logiche -->
+                <div class="bg-xmasCream rounded-3xl p-4 sm:p-6 mb-8 border-2 border-amber-200">
+                    <h3 class="text-xl font-display font-bold text-amber-800 mb-3">1. Continua le sequenze: scegli la figura giusta!</h3>
+                    <div id="m4-sequences" class="space-y-4">
+                        <!-- Generato da JS -->
+                    </div>
+                </div>
+
+                <!-- Attività 4.2: Conta le figure -->
+                <div class="bg-xmasBlue/50 rounded-3xl p-4 sm:p-6 mb-8 border-2 border-sky-200">
+                    <h3 class="text-xl font-display font-bold text-sky-900 mb-3">2. Conta le figure geometriche nel laboratorio</h3>
+                    <div id="m4-shapes-box" class="bg-white p-4 rounded-2xl border-2 border-sky-200 flex flex-wrap justify-center gap-4 mb-5">
+                        <!-- Generato da JS -->
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                        <div class="bg-white p-3 rounded-2xl border-2 border-red-200 flex items-center justify-between gap-2">
+                            <span class="font-display font-bold text-xmasRed">🔺 Triangoli</span>
+                            <input type="number" id="m4-count-tri" class="w-16 h-12 text-center text-2xl font-display font-bold border-2 border-red-300 rounded-xl focus:outline-none focus:border-xmasRed">
+                        </div>
+                        <div class="bg-white p-3 rounded-2xl border-2 border-teal-200 flex items-center justify-between gap-2">
+                            <span class="font-display font-bold text-xmasGreenDark">🟢 Cerchi</span>
+                            <input type="number" id="m4-count-cir" class="w-16 h-12 text-center text-2xl font-display font-bold border-2 border-teal-300 rounded-xl focus:outline-none focus:border-xmasGreen">
+                        </div>
+                        <div class="bg-white p-3 rounded-2xl border-2 border-sky-200 flex items-center justify-between gap-2">
+                            <span class="font-display font-bold text-sky-700">🟦 Rettangoli</span>
+                            <input type="number" id="m4-count-rec" class="w-16 h-12 text-center text-2xl font-display font-bold border-2 border-sky-300 rounded-xl focus:outline-none focus:border-sky-600">
+                        </div>
+                    </div>
+                    <div class="text-center mt-4">
+                        <button onclick="checkM4Shapes()" class="btn-3d bg-sky-600 hover:bg-sky-700 text-white font-display font-bold px-6 py-2.5 rounded-2xl">
+                            Controlla conteggio ✅
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Attività 4.3: Pixel Art 8x8 -->
+                <div class="bg-teal-50/70 rounded-3xl p-4 sm:p-6 border-2 border-teal-200">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                        <div>
+                            <h3 class="text-xl font-display font-bold text-xmasGreenDark">3. Pixel Art: colora l'albero seguendo il codice!</h3>
+                            <p class="text-gray-600 font-semibold">Scegli un colore qui sotto e tocca le caselle con la stessa lettera.</p>
+                        </div>
+                        <button onclick="resetPixelArt()" class="btn-3d bg-white border-2 border-teal-300 text-teal-800 font-display font-bold px-4 py-1.5 rounded-xl text-sm">
+                            Pulisci 🧹
+                        </button>
+                    </div>
+
+                    <!-- Tavolozza -->
+                    <div id="pixel-palette" class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-5">
+                        <!-- Generato da JS -->
+                    </div>
+
+                    <!-- Griglia 8x8 -->
+                    <div class="max-w-[400px] mx-auto bg-white p-2 rounded-2xl border-4 border-xmasNavy shadow-lg">
+                        <div id="pixel-grid" class="grid grid-cols-8 gap-1">
+                            <!-- Generato da JS -->
+                        </div>
+                    </div>
+                    <p id="m4-pixel-status" class="text-center font-display font-bold text-lg mt-4 text-xmasGreenDark"></p>
+                </div>
+
+                <!-- Navigazione -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('mission3')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Missione 3
+                    </button>
+                    <button onclick="goToView('mission5')" class="btn-3d bg-xmasGold hover:bg-amber-500 text-xmasNavy font-display font-bold px-6 py-3 rounded-2xl text-lg">
+                        Missione 5 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 5: I SUDOKU DI NATALE (4x4)
+             ========================================= -->
+        <section id="view-mission5" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-indigo-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-indigo-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-indigo-600 text-white font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 5 DI 6</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">⭐ I Sudoku di Natale</h2>
+                        <p class="text-gray-600 font-bold mt-1">In ogni riga, colonna e riquadro 2×2 metti tutte e 4 le immagini una sola volta!</p>
+                    </div>
+                    <span class="text-4xl">🎁</span>
+                </div>
+
+                <!-- Selettore simboli fisso in alto dentro la scheda -->
+                <div class="bg-indigo-50 p-3 rounded-2xl border-2 border-indigo-200 flex flex-wrap items-center justify-center gap-3 mb-6">
+                    <span class="font-display font-bold text-indigo-900 mr-2">1. Tocca una casella vuota, poi scegli:</span>
+                    <button onclick="placeSudokuSymbol('⭐')" class="btn-3d bg-white hover:bg-yellow-100 border-2 border-yellow-400 text-3xl w-14 h-14 rounded-2xl flex items-center justify-center">⭐</button>
+                    <button onclick="placeSudokuSymbol('🔴')" class="btn-3d bg-white hover:bg-red-100 border-2 border-red-400 text-3xl w-14 h-14 rounded-2xl flex items-center justify-center">🔴</button>
+                    <button onclick="placeSudokuSymbol('🎁')" class="btn-3d bg-white hover:bg-sky-100 border-2 border-sky-400 text-3xl w-14 h-14 rounded-2xl flex items-center justify-center">🎁</button>
+                    <button onclick="placeSudokuSymbol('🎄')" class="btn-3d bg-white hover:bg-teal-100 border-2 border-teal-400 text-3xl w-14 h-14 rounded-2xl flex items-center justify-center">🎄</button>
+                    <button onclick="placeSudokuSymbol('')" title="Cancella" class="btn-3d bg-white hover:bg-gray-100 border-2 border-gray-300 text-xl font-bold px-3 h-14 rounded-2xl flex items-center justify-center">⌫</button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Sudoku 1 -->
+                    <div class="bg-xmasCream p-4 rounded-3xl border-2 border-indigo-200 flex flex-col items-center">
+                        <h3 class="text-xl font-display font-bold text-indigo-900 mb-3">Sudoku 1</h3>
+                        <div id="sudoku-1" class="grid grid-cols-4 bg-xmasNavy gap-0.5 p-1 rounded-2xl shadow-md w-full max-w-[300px]">
+                            <!-- Generato da JS -->
+                        </div>
+                        <button onclick="checkSudoku(1)" class="btn-3d mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold px-6 py-2.5 rounded-2xl">
+                            Controlla Sudoku 1 ✅
+                        </button>
+                        <p id="sudoku-1-status" class="font-display font-bold mt-2 text-center"></p>
+                    </div>
+
+                    <!-- Sudoku 2 -->
+                    <div class="bg-xmasCream p-4 rounded-3xl border-2 border-indigo-200 flex flex-col items-center">
+                        <h3 class="text-xl font-display font-bold text-indigo-900 mb-3">Sudoku 2</h3>
+                        <div id="sudoku-2" class="grid grid-cols-4 bg-xmasNavy gap-0.5 p-1 rounded-2xl shadow-md w-full max-w-[300px]">
+                            <!-- Generato da JS -->
+                        </div>
+                        <button onclick="checkSudoku(2)" class="btn-3d mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold px-6 py-2.5 rounded-2xl">
+                            Controlla Sudoku 2 ✅
+                        </button>
+                        <p id="sudoku-2-status" class="font-display font-bold mt-2 text-center"></p>
+                    </div>
+                </div>
+
+                <!-- Navigazione -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('mission4')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Missione 4
+                    </button>
+                    <button onclick="goToView('mission6')" class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold px-6 py-3 rounded-2xl text-lg">
+                        Missione 6 →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             MISSIONE 6: IL BAULE SEGRETO (ESCAPE ROOM)
+             ========================================= -->
+        <section id="view-mission6" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-xl border-4 border-rose-300">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dashed border-rose-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-xmasRed text-white font-display font-bold px-3 py-1 rounded-full text-xs sm:text-sm">MISSIONE 6 DI 6 • ESCAPE ROOM</span>
+                        <h2 class="text-2xl sm:text-4xl font-display font-bold text-xmasNavy mt-2">🧰 Il baule segreto</h2>
+                        <p class="text-gray-600 font-bold mt-1">Oh no! Gli elfi hanno chiuso i regali nel baule. Risolvi i 4 indizi e scopri il codice segreto!</p>
+                    </div>
+                    <span class="text-5xl">🔒</span>
+                </div>
+
+                <!-- I 4 Indizi -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+                    <!-- Indizio 1 -->
+                    <div class="bg-red-50 rounded-3xl p-5 border-2 border-red-200">
+                        <span class="inline-block bg-xmasRed text-white font-display font-bold text-xs px-3 py-1 rounded-full mb-2">CIFRA 1</span>
+                        <h3 class="text-lg font-display font-bold text-xmasNavy mb-2">Conta le palline rosse:</h3>
+                        <div class="flex gap-2 justify-center py-3 text-4xl">
+                            <span>🔴</span><span>🔴</span><span>🔴</span><span>🔴</span><span>🔴</span>
+                        </div>
+                        <p class="text-sm text-center text-gray-600 font-bold">Quante sono? È la prima cifra del codice!</p>
+                    </div>
+
+                    <!-- Indizio 2 -->
+                    <div class="bg-teal-50 rounded-3xl p-5 border-2 border-teal-200">
+                        <span class="inline-block bg-xmasGreen text-white font-display font-bold text-xs px-3 py-1 rounded-full mb-2">CIFRA 2</span>
+                        <h3 class="text-lg font-display font-bold text-xmasNavy mb-2">Completa il 10 partendo da 6:</h3>
+                        <div class="text-3xl font-display font-bold text-center py-3 text-xmasGreenDark">
+                            6 + <span class="inline-block border-b-4 border-xmasGreen w-10">?</span> = 10
+                        </div>
+                        <p class="text-sm text-center text-gray-600 font-bold">Il numero mancante è la seconda cifra!</p>
+                    </div>
+
+                    <!-- Indizio 3 -->
+                    <div class="bg-amber-50 rounded-3xl p-5 border-2 border-amber-200">
+                        <span class="inline-block bg-xmasGold text-xmasNavy font-display font-bold text-xs px-3 py-1 rounded-full mb-2">CIFRA 3</span>
+                        <h3 class="text-lg font-display font-bold text-xmasNavy mb-2">Qual è il numero più grande?</h3>
+                        <div class="flex gap-4 justify-center py-3">
+                            <span class="w-12 h-12 rounded-full bg-white border-2 border-amber-300 flex items-center justify-center text-2xl font-display font-bold">3</span>
+                            <span class="w-12 h-12 rounded-full bg-white border-2 border-amber-300 flex items-center justify-center text-2xl font-display font-bold">7</span>
+                            <span class="w-12 h-12 rounded-full bg-white border-2 border-amber-300 flex items-center justify-center text-2xl font-display font-bold">5</span>
+                        </div>
+                        <p class="text-sm text-center text-gray-600 font-bold">Il numero maggiore è la terza cifra!</p>
+                    </div>
+
+                    <!-- Indizio 4 -->
+                    <div class="bg-sky-50 rounded-3xl p-5 border-2 border-sky-200">
+                        <span class="inline-block bg-sky-600 text-white font-display font-bold text-xs px-3 py-1 rounded-full mb-2">CIFRA 4</span>
+                        <h3 class="text-lg font-display font-bold text-xmasNavy mb-2">Trova il numero mancante:</h3>
+                        <div class="text-3xl font-display font-bold text-center py-3 text-sky-900">
+                            2 , 4 , <span class="inline-block border-b-4 border-sky-600 w-10">?</span> , 8
+                        </div>
+                        <p class="text-sm text-center text-gray-600 font-bold">Che numero va al posto del ? (conta di 2 in 2!)</p>
+                    </div>
+                </div>
+
+                <!-- Lucchetto Finale -->
+                <div class="bg-xmasCream rounded-[2rem] p-6 sm:p-8 border-4 border-xmasYellow shadow-inner text-center max-w-xl mx-auto">
+                    <div class="text-6xl mb-3">🔐</div>
+                    <h3 class="text-2xl font-display font-bold text-xmasNavy mb-4">Inserisci il codice segreto per aprire il baule!</h3>
+                    <div class="flex justify-center gap-3 sm:gap-4 mb-6">
+                        <input id="lock-1" type="number" maxlength="1" oninput="if(this.value.length>1)this.value=this.value.slice(0,1)" class="w-14 h-16 sm:w-16 sm:h-20 text-center text-3xl sm:text-4xl font-display font-bold bg-white border-4 border-xmasRed rounded-2xl focus:outline-none focus:ring-4 focus:ring-red-200">
+                        <input id="lock-2" type="number" maxlength="1" oninput="if(this.value.length>1)this.value=this.value.slice(0,1)" class="w-14 h-16 sm:w-16 sm:h-20 text-center text-3xl sm:text-4xl font-display font-bold bg-white border-4 border-xmasGreen rounded-2xl focus:outline-none focus:ring-4 focus:ring-teal-200">
+                        <input id="lock-3" type="number" maxlength="1" oninput="if(this.value.length>1)this.value=this.value.slice(0,1)" class="w-14 h-16 sm:w-16 sm:h-20 text-center text-3xl sm:text-4xl font-display font-bold bg-white border-4 border-xmasGold rounded-2xl focus:outline-none focus:ring-4 focus:ring-amber-200">
+                        <input id="lock-4" type="number" maxlength="1" oninput="if(this.value.length>1)this.value=this.value.slice(0,1)" class="w-14 h-16 sm:w-16 sm:h-20 text-center text-3xl sm:text-4xl font-display font-bold bg-white border-4 border-sky-500 rounded-2xl focus:outline-none focus:ring-4 focus:ring-sky-200">
+                    </div>
+                    <button onclick="checkLockCode()" class="btn-3d bg-xmasRed hover:bg-red-600 text-white font-display font-bold text-xl px-8 py-4 rounded-2xl w-full sm:w-auto">
+                        APRI IL BAULE! 🗝️
+                    </button>
+                    <p id="lock-feedback" class="font-display font-bold text-lg mt-4"></p>
+                </div>
+
+                <!-- Navigazione -->
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t-4 border-dashed border-gray-100">
+                    <button onclick="goToView('mission5')" class="btn-3d bg-gray-200 hover:bg-gray-300 text-xmasNavy font-display font-bold px-5 py-3 rounded-2xl">
+                        ← Missione 5
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             SCHERMATA FINALE: MISSIONE COMPIUTA!
+             ========================================= -->
+        <section id="view-finale" class="view-section hidden animate-pop">
+            <div class="bg-white rounded-[2.5rem] p-6 sm:p-10 shadow-2xl border-8 border-xmasYellow text-center relative overflow-hidden">
+                <div class="inline-flex items-center gap-2 bg-xmasGreen text-white font-display font-bold px-5 py-1.5 rounded-full text-base sm:text-lg mb-4 shadow">
+                    <span>🎉</span> MISSIONE COMPIUTA! <span>🎉</span>
+                </div>
+                
+                <h1 class="text-3xl sm:text-5xl font-display font-bold text-xmasRed mb-3">
+                    HAI APERTO IL BAULE DEI REGALI!
+                </h1>
+                <p class="text-xl sm:text-2xl font-display font-bold text-xmasNavy mb-6">
+                    COMPLIMENTI! HAI SUPERATO TUTTE LE 6 MISSIONI! <br>
+                    <span class="text-xmasGreenDark">BUONE VACANZE! 🌟</span>
+                </p>
+
+                <!-- Illustrazione baule aperto con giocattoli -->
+                <div class="max-w-md mx-auto bg-gradient-to-b from-sky-100 via-amber-50 to-orange-100 rounded-[2rem] p-6 border-4 border-amber-300 shadow-inner mb-8">
+                    <div class="flex flex-wrap justify-center items-end gap-3 text-5xl sm:text-6xl mb-3 animate-float">
+                        <span>🧸</span>
+                        <span>🚀</span>
+                        <span>✈️</span>
+                        <span>⚽</span>
+                        <span>🎁</span>
+                        <span>🦆</span>
+                    </div>
+                    <div class="bg-amber-700 h-16 rounded-2xl border-4 border-amber-900 flex items-center justify-center shadow-lg">
+                        <div class="w-12 h-10 bg-yellow-400 border-4 border-amber-900 rounded-lg flex items-center justify-center text-xl">🔓</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="goToView('home')" class="btn-3d bg-xmasBlue hover:bg-sky-200 text-xmasNavy font-display font-bold px-6 py-3.5 rounded-2xl text-lg border-2 border-sky-300">
+                        🏠 Torna alla Mappa
+                    </button>
+                    <button onclick="restartAll()" class="btn-3d bg-xmasRed hover:bg-red-600 text-white font-display font-bold px-6 py-3.5 rounded-2xl text-lg">
+                        Ricomincia da capo 🔄
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="text-center py-5 text-sm font-bold text-xmasNavy/60">
+        In vacanza con i numeri • Attività interattiva per la Scuola Primaria 🎄
+    </footer>
+
+    <!-- =========================================
+         JAVASCRIPT LOGICA COMPLETA
+         ========================================= -->
+    <script>
+        // Stato delle missioni completate
+        const completedMissions = {
+            1: false, 2: false, 3: false, 4: false, 5: false, 6: false
+        };
+
+        // --- SISTEMA DI NAVIGAZIONE ---
+        function goToView(viewId) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) {
+                target.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            if (viewId === 'finale') {
+                launchConfetti(180);
+            }
+        }
+
+        function markMissionComplete(num) {
+            if (!completedMissions[num]) {
+                completedMissions[num] = true;
+                // Aggiorna stella in alto
+                const star = document.getElementById('prog-star-' + num);
+                if (star) {
+                    star.classList.remove('opacity-40', 'grayscale');
+                    star.classList.add('star-completed');
+                }
+                // Aggiorna badge nella home
+                const badge = document.getElementById('badge-m' + num);
+                if (badge) badge.classList.remove('hidden');
+
+                // Contatore
+                const count = Object.values(completedMissions).filter(Boolean).length;
+                document.getElementById('progress-text').textContent = `${count} / 6 Completate`;
+                launchConfetti(80);
+            }
+        }
+
+        // --- TOAST FEEDBACK (mai usare alert) ---
+        let toastTimeout;
+        function showFeedback(text, isSuccess = true) {
+            const toast = document.getElementById('toast-message');
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-text');
+
+            msg.textContent = text;
+            if (isSuccess) {
+                box.className = "bg-xmasGreen text-white font-display font-bold text-lg sm:text-2xl px-6 py-3 rounded-3xl shadow-xl border-4 border-white flex items-center gap-3";
+                icon.textContent = "🎉";
+            } else {
+                box.className = "bg-xmasRed text-white font-display font-bold text-lg sm:text-2xl px-6 py-3 rounded-3xl shadow-xl border-4 border-white flex items-center gap-3";
+                icon.textContent = "💪";
+            }
+
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 2500);
+        }
+
+        // --- CORIANDOLI CANVAS ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti(amount = 80) {
+            const colors = ['#E63946', '#2A9D8F', '#FFD166', '#F4A261', '#38BDF8', '#A78BFA'];
+            for (let i = 0; i < amount; i++) {
+                confettiPieces.push({
+                    x: Math.random() * canvas.width,
+                    y: -20 - Math.random() * 100,
+                    size: 6 + Math.random() * 8,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: 3 + Math.random() * 4,
+                    speedX: -2 + Math.random() * 4,
+                    angle: Math.random() * 360,
+                    spin: -5 + Math.random() * 10
+                });
+            }
+            if (confettiPieces.length > 0 && !confettiRunning) {
+                animateConfetti();
+            }
+        }
+
+        let confettiRunning = false;
+        function animateConfetti() {
+            confettiRunning = true;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces.forEach((p, idx) => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.angle += p.spin;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.restore();
+                if (p.y > canvas.height + 20) {
+                    confettiPieces.splice(idx, 1);
+                }
+            });
+            if (confettiPieces.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                confettiRunning = false;
+            }
+        }
+
+        // =========================================
+        // MISSIONE 1: LOGICA
+        // =========================================
+        const m1Missing = [3, 5, 8, 12, 14, 17, 19];
+        function initM1() {
+            // 1.1 Griglia 1-20
+            const grid = document.getElementById('m1-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 20; i++) {
+                if (m1Missing.includes(i)) {
+                    const inp = document.createElement('input');
+                    inp.type = 'number';
+                    inp.dataset.ans = i;
+                    inp.className = "m1-missing-input w-full h-12 sm:h-14 text-center text-xl sm:text-2xl font-display font-bold bg-white border-3 border-xmasRed/50 border-2 rounded-2xl focus:outline-none focus:border-xmasRed focus:ring-2 focus:ring-red-200";
+                    inp.placeholder = "?";
+                    grid.appendChild(inp);
+                } else {
+                    const box = document.createElement('div');
+                    box.className = "w-full h-12 sm:h-14 flex items-center justify-center text-xl sm:text-2xl font-display font-bold bg-red-100 text-xmasRed rounded-2xl border-2 border-red-200";
+                    box.textContent = i;
+                    grid.appendChild(box);
+                }
+            }
+
+            // 1.2 Prima e Dopo
+            const baTargets = [4, 16, 8, 12, 19, 10];
+            const baContainer = document.getElementById('m1-before-after');
+            baContainer.innerHTML = '';
+            baTargets.forEach(num => {
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-center gap-2 bg-white p-3 rounded-2xl border-2 border-sky-200 shadow-sm";
+                row.innerHTML = `
+                    <input type="number" data-ans="${num - 1}" class="m1-ba-input w-12 h-12 text-center text-xl font-display font-bold border-2 border-sky-300 rounded-xl focus:outline-none focus:border-sky-600" placeholder="?">
+                    <div class="w-12 h-12 flex items-center justify-center text-2xl font-display font-bold bg-sky-100 text-sky-800 rounded-xl border-2 border-sky-300">${num}</div>
+                    <input type="number" data-ans="${num + 1}" class="m1-ba-input w-12 h-12 text-center text-xl font-display font-bold border-2 border-sky-300 rounded-xl focus:outline-none focus:border-sky-600" placeholder="?">
+                `;
+                baContainer.appendChild(row);
+            });
+
+            // 1.3 Unisci i puntini (Calza di Natale)
+            initDots();
+        }
+
+        function checkM1Grid() {
+            const inputs = document.querySelectorAll('.m1-missing-input');
+            let ok = true;
+            inputs.forEach(inp => {
+                if (parseInt(inp.value) === parseInt(inp.dataset.ans)) {
+                    inp.classList.remove('border-xmasRed/50', 'bg-red-50');
+                    inp.classList.add('border-xmasGreen', 'bg-teal-50', 'text-xmasGreenDark');
+                } else {
+                    inp.classList.add('bg-red-50', 'animate-shake');
+                    setTimeout(() => inp.classList.remove('animate-shake'), 400);
+                    ok = false;
+                }
+            });
+            const status = document.getElementById('m1-a1-status');
+            if (ok) {
+                status.textContent = "Perfetto! 🌟";
+                status.className = "font-display font-bold text-lg text-xmasGreenDark";
+                showFeedback("Ottimo lavoro! Numeri 1-20 completati!", true);
+                checkM1AllDone();
+            } else {
+                status.textContent = "Riprova qualche casella!";
+                status.className = "font-display font-bold text-lg text-xmasRed";
+                showFeedback("Quasi! Controlla i numeri rossi.", false);
+            }
+        }
+
+        function checkM1BeforeAfter() {
+            const inputs = document.querySelectorAll('.m1-ba-input');
+            let ok = true;
+            inputs.forEach(inp => {
+                if (parseInt(inp.value) === parseInt(inp.dataset.ans)) {
+                    inp.classList.remove('bg-red-50');
+                    inp.classList.add('border-xmasGreen', 'bg-teal-50', 'text-xmasGreenDark');
+                } else {
+                    inp.classList.add('bg-red-50', 'animate-shake');
+                    setTimeout(() => inp.classList.remove('animate-shake'), 400);
+                    ok = false;
+                }
+            });
+            const status = document.getElementById('m1-a2-status');
+            if (ok) {
+                status.textContent = "Bravissimo! 🌟";
+                status.className = "font-display font-bold text-lg text-xmasGreenDark";
+                showFeedback("Ottimo lavoro! Prima e dopo corretti!", true);
+                checkM1AllDone();
+            } else {
+                status.textContent = "Riprova!";
+                status.className = "font-display font-bold text-lg text-xmasRed";
+                showFeedback("Controlla bene chi viene prima e dopo!", false);
+            }
+        }
+
+        // Coordinate sagoma calza di Babbo Natale (1..20)
+        const dotCoords = [
+            {n:1, x:105, y:45}, {n:2, x:155, y:45}, {n:3, x:205, y:45},
+            {n:4, x:205, y:90}, {n:5, x:205, y:135}, {n:6, x:205, y:180},
+            {n:7, x:235, y:205}, {n:8, x:275, y:220}, {n:9, x:305, y:250},
+            {n:10, x:305, y:290}, {n:11, x:275, y:320}, {n:12, x:225, y:330},
+            {n:13, x:170, y:330}, {n:14, x:125, y:315}, {n:15, x:95, y:280},
+            {n:16, x:90, y:235}, {n:17, x:100, y:190}, {n:18, x:105, y:145},
+            {n:19, x:105, y:100}, {n:20, x:105, y:72}
+        ];
+        let currentDot = 1;
+        let dotsDone = false;
+
+        function initDots() {
+            const pointsGroup = document.getElementById('dots-points');
+            const linesGroup = document.getElementById('dots-lines');
+            const fillPath = document.getElementById('dots-fill-path');
+            const cuff = document.getElementById('stocking-cuff');
+
+            pointsGroup.innerHTML = '';
+            linesGroup.innerHTML = '';
+            fillPath.setAttribute('fill-opacity', '0');
+            cuff.setAttribute('opacity', '0');
+            currentDot = 1;
+            dotsDone = false;
+            document.getElementById('dot-next-num').textContent = '1';
+            document.getElementById('m1-a3-status').textContent = '';
+
+            dotCoords.forEach(pt => {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.style.cursor = "pointer";
+                g.onclick = () => clickDot(pt.n);
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute('cx', pt.x);
+                circle.setAttribute('cy', pt.y);
+                circle.setAttribute('r', '14');
+                circle.setAttribute('fill', '#FFFFFF');
+                circle.setAttribute('stroke', '#1D3557');
+                circle.setAttribute('stroke-width', '3');
+                circle.id = `dot-c-${pt.n}`;
+
+                const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                txt.setAttribute('x', pt.x);
+                txt.setAttribute('y', pt.y + 5);
+                txt.setAttribute('text-anchor', 'middle');
+                txt.setAttribute('font-family', 'Fredoka, sans-serif');
+                txt.setAttribute('font-weight', '700');
+                txt.setAttribute('font-size', '13');
+                txt.setAttribute('fill', '#1D3557');
+                txt.textContent = pt.n;
+
+                g.appendChild(circle);
+                g.appendChild(txt);
+                pointsGroup.appendChild(g);
+            });
+        }
+
+        function clickDot(num) {
+            if (dotsDone) return;
+            if (num === currentDot) {
+                const c = document.getElementById(`dot-c-${num}`);
+                c.setAttribute('fill', '#FFD166');
+                c.setAttribute('stroke', '#E63946');
+
+                if (num > 1) {
+                    const prev = dotCoords[num - 2];
+                    const curr = dotCoords[num - 1];
+                    drawDotLine(prev.x, prev.y, curr.x, curr.y);
+                }
+
+                if (num === 20) {
+                    // Chiude la figura da 20 a 1
+                    const prev = dotCoords[19];
+                    const curr = dotCoords[0];
+                    drawDotLine(prev.x, prev.y, curr.x, curr.y);
+                    
+                    const d = dotCoords.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ' ' + p.y).join(' ') + ' Z';
+                    const fillPath = document.getElementById('dots-fill-path');
+                    fillPath.setAttribute('d', d);
+                    fillPath.setAttribute('fill-opacity', '1');
+                    document.getElementById('stocking-cuff').setAttribute('opacity', '1');
+                    
+                    dotsDone = true;
+                    document.getElementById('dot-next-num').textContent = "Fatto! 🎅";
+                    document.getElementById('m1-a3-status').textContent = "Evviva! Hai disegnato la calza di Babbo Natale! 🧦";
+                    showFeedback("Fantastico! Hai completato la calza!", true);
+                    launchConfetti(60);
+                    checkM1AllDone();
+                } else {
+                    currentDot++;
+                    document.getElementById('dot-next-num').textContent = currentDot;
+                }
+            } else {
+                showFeedback(`Tocca il numero ${currentDot}!`, false);
+            }
+        }
+
+        function drawDotLine(x1, y1, x2, y2) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute('x1', x1);
+            line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2);
+            line.setAttribute('y2', y2);
+            line.setAttribute('stroke', '#1D3557');
+            line.setAttribute('stroke-width', '5');
+            line.setAttribute('stroke-linecap', 'round');
+            document.getElementById('dots-lines').appendChild(line);
+        }
+
+        function resetDots() {
+            initDots();
+        }
+
+        function checkM1AllDone() {
+            const gridOk = [...document.querySelectorAll('.m1-missing-input')].every(i => parseInt(i.value) === parseInt(i.dataset.ans));
+            const baOk = [...document.querySelectorAll('.m1-ba-input')].every(i => parseInt(i.value) === parseInt(i.dataset.ans));
+            if (gridOk && baOk && dotsDone) {
+                markMissionComplete(1);
+            }
+        }
+
+        // =========================================
+        // MISSIONE 2: L'ALBERO DEI NUMERI
+        // =========================================
+        const m2CountData = [
+            { count: 6, color: '#E63946', label: 'Palline rosse' },
+            { count: 9, color: '#2A9D8F', label: 'Palline verdi' },
+            { count: 12, color: '#F4A261', label: 'Palline dorate' }
+        ];
+        const m2PairsData = [
+            [6, 9], [12, 11], [10, 7], [14, 19]
+        ];
+        let m2PairsSolved = 0;
+
+        const orderState = {
+            A: { orig: [18, 15, 17, 20], sorted: [15, 17, 18, 20], picked: [], done: false },
+            B: { orig: [13, 5, 20, 8, 16], sorted: [5, 8, 13, 16, 20], picked: [], done: false }
+        };
+
+        function initM2() {
+            // 2.1 Conta le palline SVG
+            const cContainer = document.getElementById('m2-count-groups');
+            cContainer.innerHTML = '';
+            m2CountData.forEach((grp, idx) => {
+                let ballsSvg = '';
+                for (let i = 0; i < grp.count; i++) {
+                    ballsSvg += `<svg width="38" height="44" viewBox="0 0 38 44">
+                        <rect x="15" y="1" width="8" height="6" rx="2" fill="#FFD166" stroke="#1D3557" stroke-width="1.5"/>
+                        <circle cx="19" cy="24" r="16" fill="${grp.color}" stroke="#1D3557" stroke-width="2"/>
+                        <circle cx="13" cy="18" r="3.5" fill="rgba(255,255,255,0.6)"/>
+                    </svg>`;
+                }
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl p-4 border-2 border-teal-200 flex flex-col items-center justify-between gap-3";
+                card.innerHTML = `
+                    <div class="font-display font-bold text-xmasNavy">${grp.label}</div>
+                    <div class="flex flex-wrap justify-center gap-1">${ballsSvg}</div>
+                    <input type="number" id="m2-cnt-${idx}" data-ans="${grp.count}" class="m2-cnt-inp w-16 h-12 text-center text-2xl font-display font-bold border-2 border-teal-300 rounded-xl focus:outline-none focus:border-xmasGreen" placeholder="?">
+                `;
+                cContainer.appendChild(card);
+            });
+
+            // 2.2 Coppie
+            const pContainer = document.getElementById('m2-pairs');
+            pContainer.innerHTML = '';
+            m2PairsSolved = 0;
+            m2PairsData.forEach((pair, idx) => {
+                const maxVal = Math.max(pair[0], pair[1]);
+                const box = document.createElement('div');
+                box.className = "bg-white rounded-2xl p-3 border-2 border-red-200 flex justify-center gap-3";
+                box.id = `m2-pair-${idx}`;
+                pair.forEach(num => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d w-16 h-16 rounded-2xl bg-xmasCream border-2 border-red-300 text-2xl font-display font-bold text-xmasNavy hover:bg-red-100";
+                    btn.textContent = num;
+                    btn.onclick = () => {
+                        if (box.dataset.done === 'true') return;
+                        if (num === maxVal) {
+                            btn.className = "w-16 h-16 rounded-2xl bg-xmasGreen border-4 border-white shadow text-2xl font-display font-bold text-white";
+                            box.dataset.done = 'true';
+                            m2PairsSolved++;
+                            showFeedback("Ottimo lavoro!", true);
+                            if (m2PairsSolved === m2PairsData.length) {
+                                document.getElementById('m2-a2-status').textContent = "Tutte le coppie completate! 🌟";
+                                checkM2AllDone();
+                            }
+                        } else {
+                            btn.classList.add('animate-shake', 'bg-red-200');
+                            setTimeout(() => btn.classList.remove('animate-shake', 'bg-red-200'), 400);
+                            showFeedback("Riprova! Cerca il numero più grande.", false);
+                        }
+                    };
+                    box.appendChild(btn);
+                });
+                pContainer.appendChild(box);
+            });
+
+            // 2.3 Ordine crescente
+            renderOrderGroup('A');
+            renderOrderGroup('B');
+        }
+
+        function checkM2Count() {
+            let ok = true;
+            document.querySelectorAll('.m2-cnt-inp').forEach(inp => {
+                if (parseInt(inp.value) === parseInt(inp.dataset.ans)) {
+                    inp.classList.add('border-xmasGreen', 'bg-teal-50', 'text-xmasGreenDark');
+                    inp.classList.remove('bg-red-50');
+                } else {
+                    inp.classList.add('bg-red-50', 'animate-shake');
+                    setTimeout(() => inp.classList.remove('animate-shake'), 400);
+                    ok = false;
+                }
+            });
+            const status = document.getElementById('m2-a1-status');
+            if (ok) {
+                status.textContent = "Perfetto! 🌟";
+                status.className = "font-display font-bold text-lg text-xmasGreenDark";
+                showFeedback("Hai contato benissimo!", true);
+                checkM2AllDone();
+            } else {
+                status.textContent = "Riconta con calma!";
+                status.className = "font-display font-bold text-lg text-xmasRed";
+                showFeedback("Riprova a contare le palline!", false);
+            }
+        }
+
+        function renderOrderGroup(key) {
+            const st = orderState[key];
+            const src = document.getElementById(`order-${key}-source`);
+            const tgt = document.getElementById(`order-${key}-target`);
+            src.innerHTML = '';
+            tgt.innerHTML = '';
+
+            st.orig.forEach(num => {
+                if (!st.picked.includes(num)) {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d w-14 h-12 rounded-xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-400 text-xl font-display font-bold text-sky-900";
+                    btn.textContent = num;
+                    btn.onclick = () => pickOrderNum(key, num);
+                    src.appendChild(btn);
+                }
+            });
+
+            st.picked.forEach(num => {
+                const chip = document.createElement('div');
+                chip.className = "w-14 h-12 flex items-center justify-center rounded-xl bg-xmasGreen text-white text-xl font-display font-bold shadow";
+                chip.textContent = num;
+                tgt.appendChild(chip);
+            });
+        }
+
+        function pickOrderNum(key, num) {
+            const st = orderState[key];
+            if (st.done) return;
+            const expected = st.sorted[st.picked.length];
+            if (num === expected) {
+                st.picked.push(num);
+                renderOrderGroup(key);
+                if (st.picked.length === st.sorted.length) {
+                    st.done = true;
+                    showFeedback(`Gruppo ${key} in ordine perfetto!`, true);
+                    checkM2AllDone();
+                }
+            } else {
+                showFeedback("Cerca il numero più piccolo tra quelli rimasti!", false);
+            }
+        }
+
+        function resetOrderGroup(key) {
+            orderState[key].picked = [];
+            orderState[key].done = false;
+            renderOrderGroup(key);
+        }
+
+        function checkM2AllDone() {
+            const cntOk = [...document.querySelectorAll('.m2-cnt-inp')].every(i => parseInt(i.value) === parseInt(i.dataset.ans));
+            if (cntOk && m2PairsSolved === m2PairsData.length && orderState.A.done && orderState.B.done) {
+                markMissionComplete(2);
+            }
+        }
+
+        // =========================================
+        // MISSIONE 3: NUMBER BONDS (7, 8, 9, 10)
+        // =========================================
+        const m3Bonds = [
+            { total: 7, color: 'sky', items: [{a:0,b:null}, {a:null,b:1}, {a:2,b:null}, {a:null,b:3}] },
+            { total: 8, color: 'teal', items: [{a:0,b:null}, {a:null,b:1}, {a:2,b:null}, {a:null,b:3}, {a:4,b:null}] },
+            { total: 9, color: 'amber', items: [{a:0,b:null}, {a:null,b:1}, {a:2,b:null}, {a:null,b:3}, {a:4,b:null}] },
+            { total: 10, color: 'red', items: [{a:0,b:null}, {a:null,b:1}, {a:2,b:null}, {a:null,b:3}, {a:4,b:null}, {a:null,b:5}] }
+        ];
+
+        function initM3() {
+            const container = document.getElementById('m3-bonds-container');
+            container.innerHTML = '';
+            m3Bonds.forEach(group => {
+                const section = document.createElement('div');
+                section.className = "bg-xmasCream rounded-3xl p-4 sm:p-5 border-2 border-sky-200";
+                let bondsHtml = '';
+                group.items.forEach(it => {
+                    const ansA = it.a === null ? group.total - it.b : it.a;
+                    const ansB = it.b === null ? group.total - it.a : it.b;
+                    const leftEl = it.a === null 
+                        ? `<input type="number" data-ans="${ansA}" class="m3-inp w-12 h-12 rounded-full text-center text-xl font-display font-bold bg-white border-2 border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-300" placeholder="?">`
+                        : `<div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-display font-bold bg-sky-100 border-2 border-sky-400 text-sky-900">${it.a}</div>`;
+                    const rightEl = it.b === null 
+                        ? `<input type="number" data-ans="${ansB}" class="m3-inp w-12 h-12 rounded-full text-center text-xl font-display font-bold bg-white border-2 border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-300" placeholder="?">`
+                        : `<div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-display font-bold bg-sky-100 border-2 border-sky-400 text-sky-900">${it.b}</div>`;
+                    
+                    bondsHtml += `
+                        <div class="flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-gray-100 shadow-sm min-w-[118px]">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center text-xl font-display font-bold bg-xmasNavy text-white shadow">${group.total}</div>
+                            <div class="flex justify-between w-14 h-5 relative">
+                                <div class="w-0.5 h-6 bg-sky-400 rotate-45 origin-top absolute left-4"></div>
+                                <div class="w-0.5 h-6 bg-sky-400 -rotate-45 origin-top absolute right-4"></div>
+                            </div>
+                            <div class="flex gap-2">${leftEl}${rightEl}</div>
+                        </div>
+                    `;
+                });
+                section.innerHTML = `
+                    <h3 class="text-xl font-display font-bold text-xmasNavy mb-3">FORMA IL <span class="text-xmasRed">${group.total}</span></h3>
+                    <div class="flex flex-wrap gap-3 justify-center sm:justify-start">${bondsHtml}</div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        function checkM3Bonds() {
+            const inputs = document.querySelectorAll('.m3-inp');
+            let ok = true;
+            inputs.forEach(inp => {
+                if (parseInt(inp.value) === parseInt(inp.dataset.ans)) {
+                    inp.classList.remove('bg-red-50', 'border-xmasRed');
+                    inp.classList.add('bg-teal-50', 'border-xmasGreen', 'text-xmasGreenDark');
+                } else {
+                    inp.classList.add('bg-red-50', 'border-xmasRed', 'animate-shake');
+                    setTimeout(() => inp.classList.remove('animate-shake'), 400);
+                    ok = false;
+                }
+            });
+            const status = document.getElementById('m3-status');
+            if (ok) {
+                status.textContent = "Tutti giusti! Super! 🌟";
+                status.className = "font-display font-bold text-xl text-xmasGreenDark";
+                showFeedback("Missione 3 completata! Sei un campione!", true);
+                markMissionComplete(3);
+            } else {
+                status.textContent = "Controlla le caselle rosse!";
+                status.className = "font-display font-bold text-xl text-xmasRed";
+                showFeedback("Riprova qualche cerchio!", false);
+            }
+        }
+
+        // =========================================
+        // MISSIONE 4: LABORATORIO DEGLI ELFI
+        // =========================================
+        const m4SeqData = [
+            { seq: ['🔺', '🟢', '🔺', '🟢', '🔺'], opts: ['🔺', '🟢', '🟦'], ans: '🟢', done: false },
+            { seq: ['🟦', '🟦', '🔺', '🟦', '🟦'], opts: ['🔺', '🟢', '🟦'], ans: '🔺', done: false }
+        ];
+        const m4ShapesList = ['🔺','🟢','🟦','🔺','🟢','🔺','🟦','🟢','🔺','🟢','🟦','🔺','🟢']; // 5 tri, 5 cerchi, 3 rett
+
+        const pixelGridCodes = [
+            ['B','B','B','G','G','B','B','B'],
+            ['B','B','B','V','V','B','B','B'],
+            ['B','B','V','V','V','V','B','B'],
+            ['B','B','V','R','V','V','B','B'],
+            ['B','V','V','V','V','V','V','B'],
+            ['B','V','V','R','V','V','V','B'],
+            ['V','V','V','V','V','V','V','V'],
+            ['B','B','B','M','M','B','B','B']
+        ];
+        const pixelColors = {
+            B: { name: 'Bianco', hex: '#FFFFFF', text: '#64748B', border: '#CBD5E1' },
+            G: { name: 'Giallo', hex: '#FFD166', text: '#92400E', border: '#F59E0B' },
+            V: { name: 'Verde', hex: '#2A9D8F', text: '#FFFFFF', border: '#1E7066' },
+            R: { name: 'Rosso', hex: '#E63946', text: '#FFFFFF', border: '#B91C1C' },
+            M: { name: 'Marrone', hex: '#8D5524', text: '#FFFFFF', border: '#5C3A21' }
+        };
+        let selectedPixelColor = 'V';
+        let pixelState = [];
+        let m4ShapesOk = false;
+        let m4PixelOk = false;
+
+        function initM4() {
+            // 4.1 Sequenze
+            const seqCont = document.getElementById('m4-sequences');
+            seqCont.innerHTML = '';
+            m4SeqData.forEach((s, idx) => {
+                const row = document.createElement('div');
+                row.className = "bg-white p-4 rounded-2xl border-2 border-amber-200 flex flex-wrap items-center justify-between gap-4";
+                const itemsHtml = s.seq.map(e => `<span class="text-3xl sm:text-4xl">${e}</span>`).join('');
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">${itemsHtml}<span id="seq-slot-${idx}" class="w-12 h-12 rounded-xl border-2 border-dashed border-amber-400 flex items-center justify-center text-2xl font-bold text-amber-500">?</span></div>
+                    <div class="flex gap-2" id="seq-opts-${idx}"></div>
+                `;
+                seqCont.appendChild(row);
+                const optsDiv = document.getElementById(`seq-opts-${idx}`);
+                s.opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 w-12 h-12 rounded-xl text-2xl";
+                    btn.textContent = opt;
+                    btn.onclick = () => {
+                        if (opt === s.ans) {
+                            s.done = true;
+                            document.getElementById(`seq-slot-${idx}`).textContent = opt;
+                            document.getElementById(`seq-slot-${idx}`).className = "w-12 h-12 rounded-xl bg-teal-100 border-2 border-xmasGreen flex items-center justify-center text-3xl";
+                            showFeedback("Sequenza esatta!", true);
+                            checkM4AllDone();
+                        } else {
+                            btn.classList.add('animate-shake');
+                            setTimeout(() => btn.classList.remove('animate-shake'), 400);
+                            showFeedback("Riprova! Guarda bene il ritmo.", false);
+                        }
+                    };
+                    optsDiv.appendChild(btn);
+                });
+            });
+
+            // 4.2 Figure da contare
+            const sBox = document.getElementById('m4-shapes-box');
+            sBox.innerHTML = m4ShapesList.map(sh => `<span class="text-4xl sm:text-5xl">${sh}</span>`).join('');
+
+            // 4.3 Pixel Art
+            const pal = document.getElementById('pixel-palette');
+            pal.innerHTML = '';
+            Object.keys(pixelColors).forEach(code => {
+                const info = pixelColors[code];
+                const btn = document.createElement('button');
+                btn.id = `pal-btn-${code}`;
+                btn.onclick = () => selectPixelColor(code);
+                btn.className = "btn-3d flex items-center gap-2 px-3 py-2 rounded-2xl border-4 font-display font-bold text-sm sm:text-base transition-transform";
+                btn.style.backgroundColor = info.hex;
+                btn.style.color = info.text;
+                btn.style.borderColor = code === selectedPixelColor ? '#1D3557' : info.border;
+                btn.textContent = `${code} = ${info.name}`;
+                pal.appendChild(btn);
+            });
+            resetPixelArt();
+        }
+
+        function selectPixelColor(code) {
+            selectedPixelColor = code;
+            Object.keys(pixelColors).forEach(c => {
+                const btn = document.getElementById(`pal-btn-${c}`);
+                btn.style.borderColor = c === code ? '#1D3557' : pixelColors[c].border;
+                btn.style.transform = c === code ? 'scale(1.08)' : 'scale(1)';
+            });
+        }
+
+        function resetPixelArt() {
+            const grid = document.getElementById('pixel-grid');
+            grid.innerHTML = '';
+            pixelState = Array(8).fill(null).map(() => Array(8).fill('B'));
+            m4PixelOk = false;
+            document.getElementById('m4-pixel-status').textContent = '';
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const targetCode = pixelGridCodes[r][c];
+                    const cell = document.createElement('button');
+                    cell.className = "pixel-cell w-full flex items-center justify-center rounded-md border border-gray-300 font-display font-bold text-xs sm:text-sm text-gray-500 bg-white transition-colors";
+                    cell.textContent = targetCode;
+                    cell.onclick = () => paintPixel(cell, r, c, targetCode);
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function paintPixel(cell, r, c, targetCode) {
+            pixelState[r][c] = selectedPixelColor;
+            const info = pixelColors[selectedPixelColor];
+            cell.style.backgroundColor = info.hex;
+            cell.style.color = selectedPixelColor === 'B' ? '#64748B' : 'transparent';
+            cell.style.borderColor = info.border;
+
+            // Controlla se l'albero è completo (solo le celle non-B devono corrispondere)
+            let complete = true;
+            for (let rr = 0; rr < 8; rr++) {
+                for (let cc = 0; cc < 8; cc++) {
+                    if (pixelGridCodes[rr][cc] !== 'B' && pixelState[rr][cc] !== pixelGridCodes[rr][cc]) {
+                        complete = false;
+                    }
+                }
+            }
+            if (complete && !m4PixelOk) {
+                m4PixelOk = true;
+                document.getElementById('m4-pixel-status').textContent = "Meraviglioso! Hai colorato l'albero di Natale! 🎄";
+                showFeedback("Che bell'albero in Pixel Art!", true);
+                launchConfetti(60);
+                checkM4AllDone();
+            }
+        }
+
+        function checkM4Shapes() {
+            const tri = parseInt(document.getElementById('m4-count-tri').value);
+            const cir = parseInt(document.getElementById('m4-count-cir').value);
+            const rec = parseInt(document.getElementById('m4-count-rec').value);
+            if (tri === 5 && cir === 5 && rec === 3) {
+                m4ShapesOk = true;
+                showFeedback("Conteggio perfetto! 5 triangoli, 5 cerchi, 3 rettangoli!", true);
+                checkM4AllDone();
+            } else {
+                showFeedback("Riconta bene le figure!", false);
+            }
+        }
+
+        function checkM4AllDone() {
+            if (m4SeqData.every(s => s.done) && m4ShapesOk && m4PixelOk) {
+                markMissionComplete(4);
+            }
+        }
+
+        // =========================================
+        // MISSIONE 5: SUDOKU 4x4
+        // =========================================
+        const sudokuInitial = {
+            1: [
+                ['⭐','🔴','🎁','🎄'],
+                ['',  '',  '⭐','🔴'],
+                ['',  '⭐','',  '🎁'],
+                ['🎄','',  '🔴','']
+            ],
+            2: [
+                ['🎄','',  '⭐','🎁'],
+                ['',  '',  '',  '🎄'],
+                ['🔴','',  '',  ''],
+                ['⭐','',  '🎄','']
+            ]
+        };
+        let sudokuCurrent = { 1: [], 2: [] };
+        let selectedCell = null; // { num, r, c, el }
+        let sudokuDone = { 1: false, 2: false };
+
+        function initM5() {
+            [1, 2].forEach(num => {
+                sudokuCurrent[num] = sudokuInitial[num].map(row => [...row]);
+                const container = document.getElementById(`sudoku-${num}`);
+                container.innerHTML = '';
+                for (let r = 0; r < 4; r++) {
+                    for (let c = 0; c < 4; c++) {
+                        const val = sudokuInitial[num][r][c];
+                        const cell = document.createElement('button');
+                        const thickR = r === 1 ? 'border-b-4 border-b-xmasNavy' : '';
+                        const thickC = c === 1 ? 'border-r-4 border-r-xmasNavy' : '';
+                        cell.className = `aspect-square w-full flex items-center justify-center text-3xl sm:text-4xl rounded-md transition-all ${thickR} ${thickC} ${val ? 'bg-indigo-100 cursor-default' : 'bg-white hover:bg-amber-50 cursor-pointer'}`;
+                        cell.textContent = val;
+                        if (!val) {
+                            cell.onclick = () => selectSudokuCell(num, r, c, cell);
+                        }
+                        container.appendChild(cell);
+                    }
+                }
+            });
+        }
+
+        function selectSudokuCell(num, r, c, el) {
+            if (selectedCell) {
+                selectedCell.el.classList.remove('ring-4', 'ring-xmasGold', 'z-10');
+            }
+            selectedCell = { num, r, c, el };
+            el.classList.add('ring-4', 'ring-xmasGold', 'z-10');
+        }
+
+        function placeSudokuSymbol(sym) {
+            if (!selectedCell) {
+                showFeedback("Prima tocca una casella vuota!", false);
+                return;
+            }
+            const { num, r, c, el } = selectedCell;
+            sudokuCurrent[num][r][c] = sym;
+            el.textContent = sym;
+        }
+
+        function checkSudoku(num) {
+            const board = sudokuCurrent[num];
+            const syms = ['⭐','🔴','🎁','🎄'];
+            let ok = true;
+
+            // Controlla righe e colonne
+            for (let i = 0; i < 4; i++) {
+                const rowSet = new Set(board[i]);
+                const colSet = new Set([board[0][i], board[1][i], board[2][i], board[3][i]]);
+                if (syms.some(s => !rowSet.has(s) || !colSet.has(s))) ok = false;
+            }
+            // Controlla quadranti 2x2
+            for (let br = 0; br < 4; br += 2) {
+                for (let bc = 0; bc < 4; bc += 2) {
+                    const boxSet = new Set([board[br][bc], board[br][bc+1], board[br+1][bc], board[br+1][bc+1]]);
+                    if (syms.some(s => !boxSet.has(s))) ok = false;
+                }
+            }
+
+            const status = document.getElementById(`sudoku-${num}-status`);
+            if (ok) {
+                sudokuDone[num] = true;
+                status.textContent = "Sudoku completato! Bravissimo! 🌟";
+                status.className = "font-display font-bold mt-2 text-center text-xmasGreenDark";
+                showFeedback(`Sudoku ${num} perfetto!`, true);
+                launchConfetti(60);
+                if (sudokuDone[1] && sudokuDone[2]) markMissionComplete(5);
+            } else {
+                status.textContent = "Ops! Controlla righe, colonne e riquadri.";
+                status.className = "font-display font-bold mt-2 text-center text-xmasRed";
+                showFeedback("Qualche immagine si ripete o manca. Riprova!", false);
+            }
+        }
+
+        // =========================================
+        // MISSIONE 6: LUCCHETTO FINALE
+        // =========================================
+        function checkLockCode() {
+            const c1 = document.getElementById('lock-1').value;
+            const c2 = document.getElementById('lock-2').value;
+            const c3 = document.getElementById('lock-3').value;
+            const c4 = document.getElementById('lock-4').value;
+            const code = `${c1}${c2}${c3}${c4}`;
+            const fb = document.getElementById('lock-feedback');
+
+            if (code === '5476') {
+                fb.textContent = "CODICE CORRETTO! 5-4-7-6! 🔓";
+                fb.className = "font-display font-bold text-xl mt-4 text-xmasGreenDark";
+                markMissionComplete(6);
+                showFeedback("Hai aperto il baule dei regali!", true);
+                setTimeout(() => goToView('finale'), 1000);
+            } else {
+                fb.textContent = "Codice sbagliato! Ricontrolla i 4 indizi.";
+                fb.className = "font-display font-bold text-lg mt-4 text-xmasRed animate-shake";
+                setTimeout(() => fb.classList.remove('animate-shake'), 400);
+                showFeedback("Riprova! Suggerimento: 5, 4, 7, ...", false);
+            }
+        }
+
+        // Ricomincia da capo
+        function restartAll() {
+            for (let i = 1; i <= 6; i++) {
+                completedMissions[i] = false;
+                const star = document.getElementById('prog-star-' + i);
+                if (star) star.classList.add('opacity-40', 'grayscale');
+                star.classList.remove('star-completed');
+                const badge = document.getElementById('badge-m' + i);
+                if (badge) badge.classList.add('hidden');
+            }
+            document.getElementById('progress-text').textContent = '0 / 6 Completate';
+            ['lock-1','lock-2','lock-3','lock-4'].forEach(id => document.getElementById(id).value = '');
+            initM1(); initM2(); initM3(); initM4(); initM5();
+            goToView('home');
+        }
+
+        // Inizializzazione all'avvio
+        window.onload = function() {
+            initM1();
+            initM2();
+            initM3();
+            initM4();
+            initM5();
+        };
+    </script>
+</body>
+</html>
